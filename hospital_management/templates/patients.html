@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+
+{% block title %}Patients - Hospital Digital Twin{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-6">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900">Patient Management</h1>
+        <p class="text-gray-600 mt-2">Monitor and manage all hospital patients</p>
+    </div>
+
+    <div class="bg-white shadow rounded-lg overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <div class="flex justify-between items-center">
+                <h2 class="text-lg font-semibold text-gray-900">All Patients</h2>
+                <div class="flex space-x-2">
+                    <input type="text" placeholder="Search patients..." 
+                           class="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                           id="patient-search">
+                    <select class="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            id="status-filter">
+                        <option value="">All Status</option>
+                        <option value="emergency">Emergency</option>
+                        <option value="inpatient">Inpatient</option>
+                        <option value="outpatient">Outpatient</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200" id="patients-table">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Patient</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Assigned Doctor</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Bed/Ward</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Admission Date</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for patient in patients %}
+                    <tr class="hover:bg-gray-50" data-status="{{ patient[4] }}">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center">
+                                <div class="flex-shrink-0 h-10 w-10">
+                                    <div class="h-10 w-10 rounded-full bg-gray-300 flex items-center justify-center">
+                                        <i class="fas fa-user text-gray-600"></i>
+                                    </div>
+                                </div>
+                                <div class="ml-4">
+                                    <div class="text-sm font-medium text-gray-900">{{ patient[2] }} {{ patient[3] }}</div>
+                                    <div class="text-sm text-gray-500">ID: {{ patient[1] }}</div>
+                                    <div class="text-xs text-gray-400">{{ patient[10] }} • {{ patient[11] }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                                        {% if patient[4] == 'emergency' %}bg-red-100 text-red-800
+                                        {% elif patient[4] == 'inpatient' %}bg-blue-100 text-blue-800
+                                        {% else %}bg-green-100 text-green-800{% endif %}">
+                                {{ patient[4]|title }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {% if patient[6] and patient[7] %}
+                                Dr. {{ patient[6] }} {{ patient[7] }}
+                            {% else %}
+                                <span class="text-gray-400">Unassigned</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {% if patient[8] and patient[9] %}
+                                {{ patient[8] }} ({{ patient[9] }})
+                            {% else %}
+                                <span class="text-gray-400">No bed assigned</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {% if patient[5] %}
+                                {{ patient[5][:16] }}
+                            {% else %}
+                                <span class="text-gray-400">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            <a href="{{ url_for('patient_detail', patient_id=patient[0]) }}" 
+                               class="text-blue-600 hover:text-blue-900 mr-3">
+                                <i class="fas fa-eye"></i> View
+                            </a>
+                            {% if patient[4] == 'emergency' %}
+                            <button onclick="triagePatient({{ patient[0] }})" 
+                                    class="text-red-600 hover:text-red-900">
+                                <i class="fas fa-exclamation-triangle"></i> Triage
+                            </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Triage Modal -->
+<div id="triage-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden">
+    <div class="flex items-center justify-center min-h-screen">
+        <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Emergency Triage Assessment</h3>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Symptoms</label>
+                    <textarea id="triage-symptoms" rows="3" 
+                              class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
+                              placeholder="Enter patient symptoms..."></textarea>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Heart Rate</label>
+                        <input type="number" id="triage-hr" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Temperature</label>
+                        <input type="number" step="0.1" id="triage-temp" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">BP Systolic</label>
+                        <input type="number" id="triage-bp-sys" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">O2 Saturation</label>
+                        <input type="number" id="triage-o2" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-6 flex justify-end space-x-3">
+                <button onclick="closeTriageModal()" 
+                        class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">
+                    Cancel
+                </button>
+                <button onclick="performTriage()" 
+                        class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                    Assess Priority
+                </button>
+            </div>
+            
+            <div id="triage-result" class="mt-4 hidden"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentPatientId = null;
+
+// Search and filter functionality
+document.getElementById('patient-search').addEventListener('input', filterPatients);
+document.getElementById('status-filter').addEventListener('change', filterPatients);
+
+function filterPatients() {
+    const searchTerm = document.getElementById('patient-search').value.toLowerCase();
+    const statusFilter = document.getElementById('status-filter').value;
+    const rows = document.querySelectorAll('#patients-table tbody tr');
+    
+    rows.forEach(row => {
+        const patientName = row.querySelector('td:first-child .text-sm.font-medium').textContent.toLowerCase();
+        const patientId = row.querySelector('td:first-child .text-sm.text-gray-500').textContent.toLowerCase();
+        const status = row.dataset.status;
+        
+        const matchesSearch = patientName.includes(searchTerm) || patientId.includes(searchTerm);
+        const matchesStatus = !statusFilter || status === statusFilter;
+        
+        row.style.display = matchesSearch && matchesStatus ? '' : 'none';
+    });
+}
+
+function triagePatient(patientId) {
+    currentPatientId = patientId;
+    document.getElementById('triage-modal').classList.remove('hidden');
+}
+
+function closeTriageModal() {
+    document.getElementById('triage-modal').classList.add('hidden');
+    document.getElementById('triage-result').classList.add('hidden');
+    // Clear form
+    document.getElementById('triage-symptoms').value = '';
+    document.getElementById('triage-hr').value = '';
+    document.getElementById('triage-temp').value = '';
+    document.getElementById('triage-bp-sys').value = '';
+    document.getElementById('triage-o2').value = '';
+}
+
+function performTriage() {
+    const symptoms = document.getElementById('triage-symptoms').value.split(',').map(s => s.trim());
+    const vitalSigns = {
+        heart_rate: parseInt(document.getElementById('triage-hr').value) || null,
+        temperature: parseFloat(document.getElementById('triage-temp').value) || null,
+        blood_pressure_systolic: parseInt(document.getElementById('triage-bp-sys').value) || null,
+        oxygen_saturation: parseFloat(document.getElementById('triage-o2').value) || null
+    };
+    
+    fetch('/api/triage', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            symptoms: symptoms,
+            vital_signs: vitalSigns
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        const resultDiv = document.getElementById('triage-result');
+        resultDiv.innerHTML = `
+            <div class="border-t pt-4">
+                <h4 class="font-medium text-gray-900">Triage Assessment Result</h4>
+                <div class="mt-2 space-y-2">
+                    <div class="flex items-center space-x-2">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium priority-${data.priority_level}">
+                            ${data.priority_level.toUpperCase()} PRIORITY
+                        </span>
+                        <span class="text-sm text-gray-600">Score: ${data.priority_score}</span>
+                    </div>
+                    <p class="text-sm text-gray-700">Estimated wait: ${data.estimated_wait_minutes} minutes</p>
+                    ${data.vital_alerts.length > 0 ? `
+                        <div class="text-sm">
+                            <strong>Alerts:</strong>
+                            <ul class="list-disc list-inside text-red-600">
+                                ${data.vital_alerts.map(alert => `<li>${alert}</li>`).join('')}
+                            </ul>
+                        </div>
+                    ` : ''}
+                    <div class="text-sm">
+                        <strong>Recommendations:</strong>
+                        <ul class="list-disc list-inside">
+                            ${data.recommendations.map(rec => `<li>${rec}</li>`).join('')}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        `;
+        resultDiv.classList.remove('hidden');
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error performing triage assessment');
+    });
+}
+</script>
+{% endblock %}

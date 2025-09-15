@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+
+{% block title %}Patient Details - {{ patient[18] }} {{ patient[19] }}{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-6">
+    <!-- Header -->
+    <div class="mb-8">
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900">{{ patient[18] }} {{ patient[19] }}</h1>
+                <p class="text-gray-600 mt-2">Patient ID: {{ patient[2] }} • Status: 
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                                {% if patient[14] == 'emergency' %}bg-red-100 text-red-800
+                                {% elif patient[14] == 'inpatient' %}bg-blue-100 text-blue-800
+                                {% else %}bg-green-100 text-green-800{% endif %}">
+                        {{ patient[14]|title }}
+                    </span>
+                </p>
+            </div>
+            <button onclick="addMedicalRecord()" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">
+                <i class="fas fa-plus mr-2"></i>Add Record
+            </button>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Patient Information -->
+        <div class="lg:col-span-1">
+            <div class="bg-white rounded-lg shadow p-6 mb-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">Patient Information</h2>
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Date of Birth:</span>
+                        <span class="font-medium">{{ patient[3] }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Gender:</span>
+                        <span class="font-medium">{{ patient[4] }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Blood Type:</span>
+                        <span class="font-medium">{{ patient[5] or 'Not specified' }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Emergency Contact:</span>
+                        <span class="font-medium">{{ patient[6] or 'Not provided' }}</span>
+                    </div>
+                    {% if patient[20] and patient[21] %}
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Assigned Doctor:</span>
+                        <span class="font-medium">Dr. {{ patient[20] }} {{ patient[21] }}</span>
+                    </div>
+                    {% endif %}
+                    {% if patient[22] and patient[23] %}
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Bed/Ward:</span>
+                        <span class="font-medium">{{ patient[22] }} ({{ patient[23] }})</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- AI Analysis -->
+            {% if anomaly_analysis and 'error' not in anomaly_analysis %}
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">AI Health Analysis</h2>
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Risk Score:</span>
+                        <span class="font-medium {% if anomaly_analysis.risk_score > 50 %}text-red-600{% elif anomaly_analysis.risk_score > 25 %}text-yellow-600{% else %}text-green-600{% endif %}">
+                            {{ "%.1f"|format(anomaly_analysis.risk_score) }}%
+                        </span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Anomalies Detected:</span>
+                        <span class="font-medium">{{ anomaly_analysis.anomalies_detected }}</span>
+                    </div>
+                    {% if anomaly_analysis.alerts %}
+                    <div class="mt-4">
+                        <h3 class="text-sm font-medium text-gray-900 mb-2">Recent Alerts:</h3>
+                        {% for alert in anomaly_analysis.alerts[:3] %}
+                        <div class="text-xs p-2 rounded bg-red-50 text-red-700 mb-1">
+                            {{ alert.timestamp[:16] }}: {{ alert.reasons|join(', ') }}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Main Content -->
+        <div class="lg:col-span-2 space-y-6">
+            <!-- Recent Vital Signs -->
+            <div class="bg-white rounded-lg shadow">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-900">Recent Vital Signs</h2>
+                </div>
+                <div class="p-6">
+                    {% if vitals %}
+                        <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
+                            {% set latest_vital = vitals[0] %}
+                            <div class="text-center p-4 bg-gray-50 rounded-lg">
+                                <div class="text-2xl font-bold text-red-600">{{ latest_vital[0] }}</div>
+                                <div class="text-sm text-gray-600">Heart Rate (bpm)</div>
+                            </div>
+                            <div class="text-center p-4 bg-gray-50 rounded-lg">
+                                <div class="text-2xl font-bold text-blue-600">{{ latest_vital[1] }}/{{ latest_vital[2] }}</div>
+                                <div class="text-sm text-gray-600">Blood Pressure</div>
+                            </div>
+                            <div class="text-center p-4 bg-gray-50 rounded-lg">
+                                <div class="text-2xl font-bold text-green-600">{{ latest_vital[3] }}°C</div>
+                                <div class="text-sm text-gray-600">Temperature</div>
+                            </div>
+                            <div class="text-center p-4 bg-gray-50 rounded-lg">
+                                <div class="text-2xl font-bold text-purple-600">{{ latest_vital[4] }}%</div>
+                                <div class="text-sm text-gray-600">Oxygen Saturation</div>
+                            </div>
+                            <div class="text-center p-4 bg-gray-50 rounded-lg">
+                                <div class="text-2xl font-bold text-orange-600">{{ latest_vital[5] }}</div>
+                                <div class="text-sm text-gray-600">Respiratory Rate</div>
+                            </div>
+                            <div class="text-center p-4 bg-gray-50 rounded-lg">
+                                <div class="text-sm font-medium text-gray-900">Last Updated</div>
+                                <div class="text-xs text-gray-600">{{ latest_vital[6][:16] }}</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Vital Signs Chart -->
+                        <div class="h-64">
+                            <canvas id="vitalsChart"></canvas>
+                        </div>
+                    {% else %}
+                        <p class="text-gray-500 text-center py-8">No vital signs data available</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Medical Records -->
+            <div class="bg-white rounded-lg shadow">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-900">Medical Records</h2>
+                </div>
+                <div class="p-6">
+                    {% if medical_records %}
+                        <div class="space-y-4">
+                            {% for record in medical_records %}
+                            <div class="border rounded-lg p-4">
+                                <div class="flex justify-between items-start mb-2">
+                                    <h3 class="font-medium text-gray-900">{{ record[3] or 'General Consultation' }}</h3>
+                                    <div class="text-right">
+                                        <span class="text-sm text-gray-500">{{ record[2][:16] }}</span>
+                                        <span class="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium priority-{{ record[11] }}">
+                                            {{ record[11]|upper }}
+                                        </span>
+                                    </div>
+                                </div>
+                                <p class="text-sm text-gray-600 mb-2">Dr. {{ record[12] }} {{ record[13] }}</p>
+                                {% if record[4] %}
+                                <p class="text-sm text-gray-700 mb-1"><strong>Symptoms:</strong> {{ record[4] }}</p>
+                                {% endif %}
+                                {% if record[5] %}
+                                <p class="text-sm text-gray-700 mb-1"><strong>Treatment:</strong> {{ record[5] }}</p>
+                                {% endif %}
+                                {% if record[6] %}
+                                <p class="text-sm text-gray-700 mb-1"><strong>Medications:</strong> {{ record[6] }}</p>
+                                {% endif %}
+                                {% if record[8] %}
+                                <p class="text-sm text-gray-700"><strong>Notes:</strong> {{ record[8] }}</p>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-gray-500 text-center py-8">No medical records available</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Medical Record Modal -->
+<div id="medical-record-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden">
+    <div class="flex items-center justify-center min-h-screen">
+        <div class="bg-white rounded-lg p-6 max-w-2xl w-full mx-4">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Add Medical Record</h3>
+            
+            <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Diagnosis</label>
+                        <input type="text" id="diagnosis" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Priority</label>
+                        <select id="priority" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                            <option value="green">Green (Standard)</option>
+                            <option value="yellow">Yellow (Urgent)</option>
+                            <option value="red">Red (Critical)</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Symptoms</label>
+                    <textarea id="symptoms" rows="2" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm"></textarea>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Treatment</label>
+                    <textarea id="treatment" rows="2" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm"></textarea>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Prescribed Medications</label>
+                    <textarea id="medications" rows="2" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm"></textarea>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Notes</label>
+                    <textarea id="notes" rows="3" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm"></textarea>
+                </div>
+            </div>
+            
+            <div class="mt-6 flex justify-end space-x-3">
+                <button onclick="closeMedicalRecordModal()" 
+                        class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">
+                    Cancel
+                </button>
+                <button onclick="submitMedicalRecord()" 
+                        class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700">
+                    Add Record
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Initialize vital signs chart
+{% if vitals %}
+const ctx = document.getElementById('vitalsChart').getContext('2d');
+const vitalsData = {{ vitals|tojson }};
+
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: vitalsData.map(v => v[6].substring(11, 16)),
+        datasets: [{
+            label: 'Heart Rate',
+            data: vitalsData.map(v => v[0]),
+            borderColor: 'rgb(239, 68, 68)',
+            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+            tension: 0.1
+        }, {
+            label: 'Temperature',
+            data: vitalsData.map(v => v[3]),
+            borderColor: 'rgb(34, 197, 94)',
+            backgroundColor: 'rgba(34, 197, 94, 0.1)',
+            tension: 0.1,
+            yAxisID: 'y1'
+        }, {
+            label: 'O2 Saturation',
+            data: vitalsData.map(v => v[4]),
+            borderColor: 'rgb(147, 51, 234)',
+            backgroundColor: 'rgba(147, 51, 234, 0.1)',
+            tension: 0.1
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                type: 'linear',
+                display: true,
+                position: 'left',
+            },
+            y1: {
+                type: 'linear',
+                display: true,
+                position: 'right',
+                grid: {
+                    drawOnChartArea: false,
+                },
+            }
+        }
+    }
+});
+{% endif %}
+
+function addMedicalRecord() {
+    document.getElementById('medical-record-modal').classList.remove('hidden');
+}
+
+function closeMedicalRecordModal() {
+    document.getElementById('medical-record-modal').classList.add('hidden');
+    // Clear form
+    document.getElementById('diagnosis').value = '';
+    document.getElementById('symptoms').value = '';
+    document.getElementById('treatment').value = '';
+    document.getElementById('medications').value = '';
+    document.getElementById('notes').value = '';
+}
+
+function submitMedicalRecord() {
+    const data = {
+        patient_id: {{ patient[0] }},
+        diagnosis: document.getElementById('diagnosis').value,
+        symptoms: document.getElementById('symptoms').value,
+        treatment: document.getElementById('treatment').value,
+        medications: document.getElementById('medications').value,
+        notes: document.getElementById('notes').value,
+        priority: document.getElementById('priority').value
+    };
+    
+    fetch('/add_medical_record', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.success) {
+            alert('Medical record added successfully!');
+            closeMedicalRecordModal();
+            location.reload();
+        } else {
+            alert('Error adding medical record: ' + result.error);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error adding medical record');
+    });
+}
+</script>
+{% endblock %}

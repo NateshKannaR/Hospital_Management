@@ -1,0 +1,791 @@
+{% extends "base.html" %}
+
+{% block title %}My Dashboard - Patient Portal{% endblock %}
+
+{% block content %}
+<style>
+@keyframes bounce {
+    0%, 20%, 50%, 80%, 100% {
+        transform: translateY(0);
+    }
+    40% {
+        transform: translateY(-10px);
+    }
+    60% {
+        transform: translateY(-5px);
+    }
+}
+
+.animate-bounce {
+    animation: bounce 1s infinite;
+}
+
+#chat-widget {
+    transition: all 0.3s ease;
+}
+
+#chat-window {
+    animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+</style>
+<div class="max-w-7xl mx-auto px-4 py-6">
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900">Welcome, {{ patient[18] }} {{ patient[19] }}</h1>
+        <p class="text-gray-600 mt-2">Patient ID: {{ patient[2] }} • Status: 
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                        {% if patient[11] == 'emergency' %}bg-red-100 text-red-800
+                        {% elif patient[11] == 'inpatient' %}bg-blue-100 text-blue-800
+                        {% else %}bg-green-100 text-green-800{% endif %}">
+                {{ patient[11]|title }}
+            </span>
+        </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Patient Information -->
+        <div class="lg:col-span-1">
+            <div class="bg-white rounded-lg shadow p-6 mb-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">Patient Information</h2>
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Date of Birth:</span>
+                        <span class="font-medium">{{ patient[5] }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Gender:</span>
+                        <span class="font-medium">{{ patient[6] }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Blood Type:</span>
+                        <span class="font-medium">{{ patient[7] or 'Not specified' }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Emergency Contact:</span>
+                        <span class="font-medium">{{ patient[8] or 'Not provided' }}</span>
+                    </div>
+                    {% if patient[20] and patient[21] %}
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Assigned Doctor:</span>
+                        <span class="font-medium">Dr. {{ patient[20] }} {{ patient[21] }}</span>
+                    </div>
+                    {% endif %}
+                    {% if patient[22] and patient[23] %}
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Bed/Ward:</span>
+                        <span class="font-medium">{{ patient[22] }} ({{ patient[23] }})</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h2>
+                <div class="space-y-3">
+                    <button onclick="bookAppointment()" 
+                            class="w-full bg-indigo-600 text-white py-2 px-4 rounded-lg hover:bg-indigo-700 transition duration-200">
+                        <i class="fas fa-calendar-plus mr-2"></i>
+                        Book Appointment
+                    </button>
+                    <button onclick="viewMedicalHistory()" 
+                            class="w-full bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition duration-200">
+                        <i class="fas fa-file-medical mr-2"></i>
+                        View Medical History
+                    </button>
+                    <button onclick="downloadRecords()" 
+                            class="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition duration-200">
+                        <i class="fas fa-download mr-2"></i>
+                        Download Records
+                    </button>
+                    <button onclick="analyzeReport()" 
+                            class="w-full bg-purple-600 text-white py-2 px-4 rounded-lg hover:bg-purple-700 transition duration-200">
+                        <i class="fas fa-file-medical-alt mr-2"></i>
+                        Analyze Report (AI)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="lg:col-span-2 space-y-6">
+            <!-- Recent Vital Signs -->
+            <div class="bg-white rounded-lg shadow">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-900">Recent Vital Signs</h2>
+                </div>
+                <div class="p-6">
+                    {% if vitals %}
+                        <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
+                            {% set latest_vital = vitals[0] %}
+                            <div class="text-center p-4 bg-gray-50 rounded-lg">
+                                <div class="text-2xl font-bold text-red-600">{{ latest_vital[0] }}</div>
+                                <div class="text-sm text-gray-600">Heart Rate (bpm)</div>
+                            </div>
+                            <div class="text-center p-4 bg-gray-50 rounded-lg">
+                                <div class="text-2xl font-bold text-blue-600">{{ latest_vital[1] }}/{{ latest_vital[2] }}</div>
+                                <div class="text-sm text-gray-600">Blood Pressure</div>
+                            </div>
+                            <div class="text-center p-4 bg-gray-50 rounded-lg">
+                                <div class="text-2xl font-bold text-green-600">{{ latest_vital[3] }}°C</div>
+                                <div class="text-sm text-gray-600">Temperature</div>
+                            </div>
+                            <div class="text-center p-4 bg-gray-50 rounded-lg">
+                                <div class="text-2xl font-bold text-purple-600">{{ latest_vital[4] }}%</div>
+                                <div class="text-sm text-gray-600">Oxygen Saturation</div>
+                            </div>
+                            <div class="text-center p-4 bg-gray-50 rounded-lg">
+                                <div class="text-2xl font-bold text-orange-600">{{ latest_vital[5] }}</div>
+                                <div class="text-sm text-gray-600">Respiratory Rate</div>
+                            </div>
+                            <div class="text-center p-4 bg-gray-50 rounded-lg">
+                                <div class="text-sm font-medium text-gray-900">Last Updated</div>
+                                <div class="text-xs text-gray-600">{{ latest_vital[6]|string|truncate(16) }}</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Vital Signs Chart -->
+                        <div class="h-64">
+                            <canvas id="vitalsChart"></canvas>
+                        </div>
+                    {% else %}
+                        <p class="text-gray-500 text-center py-8">No vital signs data available</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Upcoming Appointments -->
+            <div class="bg-white rounded-lg shadow">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-900">Upcoming Appointments</h2>
+                </div>
+                <div class="p-6">
+                    {% if appointments %}
+                        <div class="space-y-4">
+                            {% for appointment in appointments %}
+                            <div class="border rounded-lg p-4">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <h3 class="font-medium text-gray-900">Dr. {{ appointment[6] }} {{ appointment[7] }}</h3>
+                                        <p class="text-sm text-gray-600">{{ appointment[8] or 'General Medicine' }}</p>
+                                        <p class="text-sm text-gray-500">{{ appointment[4] }}</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-sm font-medium text-gray-900">{{ appointment[2]|string|truncate(16) }}</p>
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                                                    {% if appointment[5] == 'confirmed' %}bg-green-100 text-green-800
+                                                    {% elif appointment[5] == 'scheduled' %}bg-blue-100 text-blue-800
+                                                    {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                            {{ appointment[5]|title }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-gray-500 text-center py-8">No upcoming appointments</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Recent Medical Records -->
+            <div class="bg-white rounded-lg shadow">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-900">Recent Medical Records</h2>
+                </div>
+                <div class="p-6">
+                    {% if medical_records %}
+                        <div class="space-y-4">
+                            {% for record in medical_records %}
+                            <div class="border rounded-lg p-4">
+                                <div class="flex justify-between items-start mb-2">
+                                    <h3 class="font-medium text-gray-900">{{ record[3] or 'General Consultation' }}</h3>
+                                    <span class="text-sm text-gray-500">{{ record[2]|string|truncate(16) }}</span>
+                                </div>
+                                <p class="text-sm text-gray-600 mb-2">Dr. {{ record[9] }} {{ record[10] }}</p>
+                                {% if record[4] %}
+                                <p class="text-sm text-gray-700"><strong>Symptoms:</strong> {{ record[4] }}</p>
+                                {% endif %}
+                                {% if record[5] %}
+                                <p class="text-sm text-gray-700"><strong>Treatment:</strong> {{ record[5] }}</p>
+                                {% endif %}
+                                {% if record[6] %}
+                                <p class="text-sm text-gray-700"><strong>Medications:</strong> {{ record[6] }}</p>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-gray-500 text-center py-8">No medical records available</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Appointment Booking Modal -->
+<div id="appointment-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden">
+    <div class="flex items-center justify-center min-h-screen">
+        <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Book Appointment</h3>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Select Doctor</label>
+                    <select id="doctor-select" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        <option value="">Loading doctors...</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Appointment Date & Time</label>
+                    <input type="datetime-local" id="appointment-datetime" 
+                           class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Appointment Type</label>
+                    <select id="appointment-type" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        <option value="consultation">Consultation</option>
+                        <option value="follow-up">Follow-up</option>
+                        <option value="check-up">Check-up</option>
+                        <option value="emergency">Emergency</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Notes (Optional)</label>
+                    <textarea id="appointment-notes" rows="3" 
+                              class="mt-1 block w-full border-gray-300 rounded-md shadow-sm"
+                              placeholder="Any specific concerns or notes..."></textarea>
+                </div>
+            </div>
+            
+            <div class="mt-6 flex justify-end space-x-3">
+                <button onclick="closeAppointmentModal()" 
+                        class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">
+                    Cancel
+                </button>
+                <button onclick="submitAppointment()" 
+                        class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700">
+                    Book Appointment
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chat Widget -->
+<div id="chat-widget" class="fixed bottom-4 right-4 z-50">
+    <!-- Chat Toggle Button -->
+    <button id="chat-toggle" onclick="toggleChat()" 
+            class="bg-indigo-600 hover:bg-indigo-700 text-white rounded-full p-3 shadow-lg transition-all duration-300">
+        <i class="fas fa-comments text-xl"></i>
+    </button>
+    
+    <!-- Chat Window -->
+    <div id="chat-window" class="hidden absolute bottom-16 right-0 w-80 bg-white rounded-lg shadow-xl border border-gray-200">
+        <!-- Chat Header -->
+        <div class="bg-indigo-600 text-white p-4 rounded-t-lg flex justify-between items-center">
+            <div class="flex items-center">
+                <i class="fas fa-robot mr-2"></i>
+                <span class="font-medium">Medical Assistant</span>
+            </div>
+            <button onclick="toggleChat()" class="text-white hover:text-gray-200">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <!-- Chat Messages -->
+        <div id="chat-messages" class="h-64 overflow-y-auto p-4 space-y-3">
+            <div class="flex items-start space-x-2">
+                <div class="bg-indigo-100 rounded-full p-2">
+                    <i class="fas fa-robot text-indigo-600 text-sm"></i>
+                </div>
+                <div class="bg-gray-100 rounded-lg p-3 max-w-xs">
+                    <p class="text-sm text-gray-800">Hello! I'm your medical assistant. How can I help you today?</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Questions -->
+        <div id="quick-questions" class="px-4 pb-2">
+            <p class="text-xs text-gray-500 mb-2">Quick questions:</p>
+            <div class="flex flex-wrap gap-1" id="question-buttons">
+                <!-- Quick question buttons will be loaded here -->
+            </div>
+        </div>
+        
+        <!-- Chat Input -->
+        <div class="p-4 border-t border-gray-200">
+            <div class="flex space-x-2">
+                <input type="text" id="chat-input" placeholder="Ask a medical question..." 
+                       class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                       onkeypress="handleChatKeyPress(event)">
+                <button onclick="sendMessage()" 
+                        class="bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-2">
+                    <i class="fas fa-paper-plane text-sm"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Report Analysis Modal -->
+<div id="report-analysis-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden">
+    <div class="flex items-center justify-center min-h-screen">
+        <div class="bg-white rounded-lg p-6 max-w-2xl w-full mx-4">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">AI Medical Report Analysis</h3>
+            
+            <div id="upload-section">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Upload Medical Report (PDF)</label>
+                    <input type="file" id="report-file" accept=".pdf" 
+                           class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100">
+                    <p class="text-xs text-gray-500 mt-1">Upload your medical report for AI-powered analysis and insights</p>
+                </div>
+                
+                <div class="flex justify-end space-x-3">
+                    <button onclick="closeReportModal()" 
+                            class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">
+                        Cancel
+                    </button>
+                    <button onclick="uploadAndAnalyze()" 
+                            class="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700">
+                        <i class="fas fa-brain mr-2"></i>Analyze Report
+                    </button>
+                </div>
+            </div>
+            
+            <div id="analysis-section" class="hidden">
+                <div class="mb-4">
+                    <div class="flex items-center mb-2">
+                        <i class="fas fa-spinner fa-spin text-purple-600 mr-2"></i>
+                        <span class="text-sm text-gray-600">Analyzing your medical report with AI...</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2">
+                        <div id="progress-bar" class="bg-purple-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="results-section" class="hidden">
+                <div class="space-y-4">
+                    <div>
+                        <h4 class="font-medium text-gray-900 mb-2">AI Summary</h4>
+                        <div id="ai-summary" class="p-3 bg-blue-50 rounded-lg text-sm text-gray-700"></div>
+                    </div>
+                    
+                    <div>
+                        <h4 class="font-medium text-gray-900 mb-2">Identified Issues & Recommendations</h4>
+                        <div id="ai-problems" class="p-3 bg-yellow-50 rounded-lg">
+                            <ul class="list-disc list-inside text-sm text-gray-700"></ul>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-green-50 border border-green-200 rounded-lg p-3">
+                        <p class="text-sm text-green-700">
+                            <i class="fas fa-info-circle mr-1"></i>
+                            This analysis has been saved to your medical records for your doctor to review.
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="mt-6 flex justify-end">
+                    <button onclick="closeReportModal()" 
+                            class="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Initialize vital signs chart
+{% if vitals %}
+const ctx = document.getElementById('vitalsChart').getContext('2d');
+const vitalsData = {{ vitals|tojson }};
+
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: vitalsData.map(v => v[6].substring(11, 16)),
+        datasets: [{
+            label: 'Heart Rate',
+            data: vitalsData.map(v => v[0]),
+            borderColor: 'rgb(239, 68, 68)',
+            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+            tension: 0.1
+        }, {
+            label: 'Temperature',
+            data: vitalsData.map(v => v[3]),
+            borderColor: 'rgb(34, 197, 94)',
+            backgroundColor: 'rgba(34, 197, 94, 0.1)',
+            tension: 0.1,
+            yAxisID: 'y1'
+        }, {
+            label: 'O2 Saturation',
+            data: vitalsData.map(v => v[4]),
+            borderColor: 'rgb(147, 51, 234)',
+            backgroundColor: 'rgba(147, 51, 234, 0.1)',
+            tension: 0.1
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                type: 'linear',
+                display: true,
+                position: 'left',
+            },
+            y1: {
+                type: 'linear',
+                display: true,
+                position: 'right',
+                grid: {
+                    drawOnChartArea: false,
+                },
+            }
+        }
+    }
+});
+{% endif %}
+
+// Appointment booking functions
+function bookAppointment() {
+    document.getElementById('appointment-modal').classList.remove('hidden');
+    loadDoctors();
+}
+
+function closeAppointmentModal() {
+    document.getElementById('appointment-modal').classList.add('hidden');
+}
+
+function loadDoctors() {
+    fetch('/api/doctors')
+        .then(response => response.json())
+        .then(doctors => {
+            const select = document.getElementById('doctor-select');
+            select.innerHTML = '<option value="">Select a doctor</option>';
+            doctors.forEach(doctor => {
+                select.innerHTML += `<option value="${doctor.id}">${doctor.name} - ${doctor.specialization}</option>`;
+            });
+        })
+        .catch(error => console.error('Error loading doctors:', error));
+}
+
+function submitAppointment() {
+    const doctorId = document.getElementById('doctor-select').value;
+    const datetime = document.getElementById('appointment-datetime').value;
+    const type = document.getElementById('appointment-type').value;
+    const notes = document.getElementById('appointment-notes').value;
+    
+    if (!doctorId || !datetime) {
+        alert('Please select a doctor and appointment time');
+        return;
+    }
+    
+    fetch('/book_appointment', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            doctor_id: parseInt(doctorId),
+            appointment_date: datetime,
+            appointment_type: type,
+            notes: notes
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Appointment booked successfully!');
+            closeAppointmentModal();
+            location.reload();
+        } else {
+            alert('Error booking appointment: ' + data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error booking appointment');
+    });
+}
+
+function viewMedicalHistory() {
+    // Scroll to medical records section
+    document.querySelector('.bg-white.rounded-lg.shadow:last-child').scrollIntoView({ behavior: 'smooth' });
+}
+
+function downloadRecords() {
+    alert('Download functionality would be implemented here');
+}
+
+function analyzeReport() {
+    document.getElementById('report-analysis-modal').classList.remove('hidden');
+    // Reset modal state
+    document.getElementById('upload-section').classList.remove('hidden');
+    document.getElementById('analysis-section').classList.add('hidden');
+    document.getElementById('results-section').classList.add('hidden');
+    document.getElementById('report-file').value = '';
+}
+
+function closeReportModal() {
+    document.getElementById('report-analysis-modal').classList.add('hidden');
+}
+
+function uploadAndAnalyze() {
+    const fileInput = document.getElementById('report-file');
+    const file = fileInput.files[0];
+    
+    if (!file) {
+        alert('Please select a PDF file to analyze');
+        return;
+    }
+    
+    if (!file.name.toLowerCase().endsWith('.pdf')) {
+        alert('Please select a PDF file');
+        return;
+    }
+    
+    // Show analysis section
+    document.getElementById('upload-section').classList.add('hidden');
+    document.getElementById('analysis-section').classList.remove('hidden');
+    
+    // Simulate progress
+    let progress = 0;
+    const progressBar = document.getElementById('progress-bar');
+    const progressInterval = setInterval(() => {
+        progress += Math.random() * 20;
+        if (progress > 90) progress = 90;
+        progressBar.style.width = progress + '%';
+    }, 500);
+    
+    // Upload and analyze
+    const formData = new FormData();
+    formData.append('report_file', file);
+    
+    fetch('/analyze_report', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        clearInterval(progressInterval);
+        progressBar.style.width = '100%';
+        
+        setTimeout(() => {
+            document.getElementById('analysis-section').classList.add('hidden');
+            
+            if (data.error) {
+                alert('Analysis failed: ' + data.error);
+                document.getElementById('upload-section').classList.remove('hidden');
+            } else {
+                // Show results
+                document.getElementById('ai-summary').textContent = data.summary || 'No summary available';
+                
+                const problemsList = document.querySelector('#ai-problems ul');
+                problemsList.innerHTML = '';
+                
+                if (data.problems && data.problems.length > 0) {
+                    data.problems.forEach(problem => {
+                        if (problem.trim()) {
+                            const li = document.createElement('li');
+                            li.textContent = problem.trim();
+                            problemsList.appendChild(li);
+                        }
+                    });
+                } else {
+                    const li = document.createElement('li');
+                    li.textContent = 'No specific issues identified';
+                    problemsList.appendChild(li);
+                }
+                
+                document.getElementById('results-section').classList.remove('hidden');
+            }
+        }, 1000);
+    })
+    .catch(error => {
+        clearInterval(progressInterval);
+        console.error('Error:', error);
+        alert('Analysis failed. Please try again.');
+        document.getElementById('analysis-section').classList.add('hidden');
+        document.getElementById('upload-section').classList.remove('hidden');
+    });
+}
+
+// Auto-refresh vital signs every 60 seconds
+function refreshData() {
+    fetch(`/api/patient_vitals/{{ patient[0] }}`)
+        .then(response => response.json())
+        .then(data => {
+            // Update vital signs display
+            console.log('Refreshed vital signs data');
+        })
+        .catch(error => console.error('Error refreshing data:', error));
+}
+
+// Initialize chat variable
+let chatOpen = false;
+
+function toggleChat() {
+    const chatWindow = document.getElementById('chat-window');
+    const chatToggle = document.getElementById('chat-toggle');
+    
+    if (chatOpen) {
+        chatWindow.classList.add('hidden');
+        chatToggle.innerHTML = '<i class="fas fa-comments text-xl"></i>';
+        chatOpen = false;
+    } else {
+        chatWindow.classList.remove('hidden');
+        chatToggle.innerHTML = '<i class="fas fa-times text-xl"></i>';
+        chatOpen = true;
+        loadQuickQuestions();
+    }
+}
+
+function loadQuickQuestions() {
+    fetch('/api/quick_questions')
+        .then(response => response.json())
+        .then(data => {
+            const buttonContainer = document.getElementById('question-buttons');
+            buttonContainer.innerHTML = '';
+            
+            data.questions.slice(0, 4).forEach(question => {
+                const button = document.createElement('button');
+                button.className = 'text-xs bg-indigo-50 text-indigo-700 px-2 py-1 rounded hover:bg-indigo-100 transition-colors';
+                button.textContent = question;
+                button.onclick = () => sendQuickQuestion(question);
+                buttonContainer.appendChild(button);
+            });
+        })
+        .catch(error => console.error('Error loading quick questions:', error));
+}
+
+function sendQuickQuestion(question) {
+    document.getElementById('chat-input').value = question;
+    sendMessage();
+}
+
+function handleChatKeyPress(event) {
+    if (event.key === 'Enter') {
+        sendMessage();
+    }
+}
+
+function sendMessage() {
+    const input = document.getElementById('chat-input');
+    const message = input.value.trim();
+    
+    if (!message) return;
+    
+    // Add user message to chat
+    addMessageToChat(message, 'user');
+    input.value = '';
+    
+    // Show typing indicator
+    addTypingIndicator();
+    
+    // Send to chatbot
+    fetch('/api/chat', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ message: message })
+    })
+    .then(response => response.json())
+    .then(data => {
+        removeTypingIndicator();
+        if (data.response) {
+            addMessageToChat(data.response, 'bot');
+        } else {
+            addMessageToChat('Sorry, I encountered an error. Please try again.', 'bot');
+        }
+    })
+    .catch(error => {
+        removeTypingIndicator();
+        console.error('Chat error:', error);
+        addMessageToChat('Sorry, I\'m having trouble responding right now.', 'bot');
+    });
+}
+
+function addMessageToChat(message, sender) {
+    const messagesContainer = document.getElementById('chat-messages');
+    const messageDiv = document.createElement('div');
+    
+    if (sender === 'user') {
+        messageDiv.className = 'flex items-start space-x-2 justify-end';
+        messageDiv.innerHTML = `
+            <div class="bg-indigo-600 text-white rounded-lg p-3 max-w-xs">
+                <p class="text-sm">${message}</p>
+            </div>
+            <div class="bg-indigo-600 rounded-full p-2">
+                <i class="fas fa-user text-white text-sm"></i>
+            </div>
+        `;
+    } else {
+        messageDiv.className = 'flex items-start space-x-2';
+        messageDiv.innerHTML = `
+            <div class="bg-indigo-100 rounded-full p-2">
+                <i class="fas fa-robot text-indigo-600 text-sm"></i>
+            </div>
+            <div class="bg-gray-100 rounded-lg p-3 max-w-xs">
+                <p class="text-sm text-gray-800">${message}</p>
+            </div>
+        `;
+    }
+    
+    messagesContainer.appendChild(messageDiv);
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function addTypingIndicator() {
+    const messagesContainer = document.getElementById('chat-messages');
+    const typingDiv = document.createElement('div');
+    typingDiv.id = 'typing-indicator';
+    typingDiv.className = 'flex items-start space-x-2';
+    typingDiv.innerHTML = `
+        <div class="bg-indigo-100 rounded-full p-2">
+            <i class="fas fa-robot text-indigo-600 text-sm"></i>
+        </div>
+        <div class="bg-gray-100 rounded-lg p-3">
+            <div class="flex space-x-1">
+                <div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
+                <div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0.1s"></div>
+                <div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+            </div>
+        </div>
+    `;
+    
+    messagesContainer.appendChild(typingDiv);
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function removeTypingIndicator() {
+    const typingIndicator = document.getElementById('typing-indicator');
+    if (typingIndicator) {
+        typingIndicator.remove();
+    }
+}
+
+</script>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Predictions - Hospital Digital Twin{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-6">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900">AI Predictions & Analytics</h1>
+        <p class="text-gray-600 mt-2">Predictive insights for hospital resource management</p>
+    </div>
+
+    <!-- Bed Occupancy Predictions -->
+    <div class="bg-white rounded-lg shadow mb-8">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-lg font-semibold text-gray-900">Bed Occupancy Forecast</h2>
+        </div>
+        <div class="p-6">
+            {% if bed_predictions %}
+                <div class="mb-4">
+                    <p class="text-sm text-gray-600">Current Occupancy: {{ bed_predictions.current_occupancy.occupied }}/{{ bed_predictions.current_occupancy.total }} beds ({{ "%.1f"|format(bed_predictions.current_occupancy.occupancy_rate) }}%)</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-7 gap-4">
+                    {% for prediction in bed_predictions.predictions %}
+                    <div class="text-center p-4 border rounded-lg">
+                        <div class="text-sm font-medium text-gray-900">{{ prediction.date }}</div>
+                        <div class="text-2xl font-bold text-blue-600 mt-2">{{ prediction.predicted_occupancy }}</div>
+                        <div class="text-xs text-gray-500">beds</div>
+                        <div class="text-xs text-gray-400 mt-1">{{ "%.0f"|format(prediction.confidence * 100) }}% confidence</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-gray-500 text-center py-8">No bed occupancy predictions available</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Resource Predictions -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {% for resource_name, prediction in resource_predictions.items() %}
+        <div class="bg-white rounded-lg shadow">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h2 class="text-lg font-semibold text-gray-900">{{ resource_name }} Forecast</h2>
+            </div>
+            <div class="p-6">
+                <div class="mb-4">
+                    <p class="text-sm text-gray-600">Current Stock: {{ prediction.current_stock }} {{ prediction.unit }}</p>
+                    <p class="text-sm font-medium {% if 'URGENT' in prediction.recommendation %}text-red-600{% elif 'Order soon' in prediction.recommendation %}text-yellow-600{% else %}text-green-600{% endif %}">
+                        {{ prediction.recommendation }}
+                    </p>
+                </div>
+                <div class="space-y-3">
+                    {% for pred in prediction.predictions %}
+                    <div class="flex justify-between items-center p-3 rounded-lg
+                                {% if pred.shortage_risk == 'critical' %}bg-red-50
+                                {% elif pred.shortage_risk == 'high' %}bg-yellow-50
+                                {% else %}bg-green-50{% endif %}">
+                        <div>
+                            <div class="text-sm font-medium">{{ pred.date }}</div>
+                            <div class="text-xs text-gray-500">{{ pred.predicted_stock }} {{ prediction.unit }} remaining</div>
+                        </div>
+                        <div class="text-right">
+                            <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium
+                                        {% if pred.shortage_risk == 'critical' %}bg-red-100 text-red-800
+                                        {% elif pred.shortage_risk == 'high' %}bg-yellow-100 text-yellow-800
+                                        {% elif pred.shortage_risk == 'medium' %}bg-orange-100 text-orange-800
+                                        {% else %}bg-green-100 text-green-800{% endif %}">
+                                {{ pred.shortage_risk|title }}
+                            </span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

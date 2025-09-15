@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}Patient Details - {{ patient[18] }} {{ patient[19] }}{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-6">
+    <div class="mb-8">
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900">{{ patient[18] }} {{ patient[19] }}</h1>
+                <p class="text-gray-600 mt-2">Patient ID: {{ patient[2] }} • Status: 
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                                {% if patient[14] == 'emergency' %}bg-red-100 text-red-800
+                                {% elif patient[14] == 'inpatient' %}bg-blue-100 text-blue-800
+                                {% else %}bg-green-100 text-green-800{% endif %}">
+                        {{ patient[14]|title }}
+                    </span>
+                </p>
+            </div>
+            <a href="{{ url_for('patients') }}" class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Patients
+            </a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div class="lg:col-span-1">
+            <div class="bg-white rounded-lg shadow p-6 mb-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">Patient Information</h2>
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Date of Birth:</span>
+                        <span class="font-medium">{{ patient[3] }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Gender:</span>
+                        <span class="font-medium">{{ patient[4] }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Blood Type:</span>
+                        <span class="font-medium">{{ patient[5] or 'Not specified' }}</span>
+                    </div>
+                    {% if patient[20] and patient[21] %}
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Assigned Doctor:</span>
+                        <span class="font-medium">Dr. {{ patient[20] }} {{ patient[21] }}</span>
+                    </div>
+                    {% endif %}
+                    {% if patient[22] and patient[23] %}
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Bed/Ward:</span>
+                        <span class="font-medium">{{ patient[22] }} ({{ patient[23] }})</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if anomaly_analysis and 'error' not in anomaly_analysis %}
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">AI Health Analysis</h2>
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Risk Score:</span>
+                        <span class="font-medium {% if anomaly_analysis.risk_score > 50 %}text-red-600{% elif anomaly_analysis.risk_score > 25 %}text-yellow-600{% else %}text-green-600{% endif %}">
+                            {{ "%.1f"|format(anomaly_analysis.risk_score) }}%
+                        </span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Anomalies:</span>
+                        <span class="font-medium">{{ anomaly_analysis.anomalies_detected }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="lg:col-span-2 space-y-6">
+            <div class="bg-white rounded-lg shadow">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-900">Recent Vital Signs</h2>
+                </div>
+                <div class="p-6">
+                    {% if vitals %}
+                        <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
+                            {% set latest_vital = vitals[0] %}
+                            <div class="text-center p-4 bg-gray-50 rounded-lg">
+                                <div class="text-2xl font-bold text-red-600">{{ latest_vital[0] }}</div>
+                                <div class="text-sm text-gray-600">Heart Rate (bpm)</div>
+                            </div>
+                            <div class="text-center p-4 bg-gray-50 rounded-lg">
+                                <div class="text-2xl font-bold text-blue-600">{{ latest_vital[1] }}/{{ latest_vital[2] }}</div>
+                                <div class="text-sm text-gray-600">Blood Pressure</div>
+                            </div>
+                            <div class="text-center p-4 bg-gray-50 rounded-lg">
+                                <div class="text-2xl font-bold text-green-600">{{ latest_vital[3] }}°C</div>
+                                <div class="text-sm text-gray-600">Temperature</div>
+                            </div>
+                        </div>
+                        <div class="h-64">
+                            <canvas id="vitalsChart"></canvas>
+                        </div>
+                    {% else %}
+                        <p class="text-gray-500 text-center py-8">No vital signs data available</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-900">Medical Records</h2>
+                </div>
+                <div class="p-6">
+                    {% if medical_records %}
+                        <div class="space-y-4">
+                            {% for record in medical_records %}
+                            <div class="border rounded-lg p-4">
+                                <div class="flex justify-between items-start mb-2">
+                                    <h3 class="font-medium text-gray-900">{{ record[3] or 'General Consultation' }}</h3>
+                                    <span class="text-sm text-gray-500">{{ record[2]|string|truncate(16) }}</span>
+                                </div>
+                                <p class="text-sm text-gray-600 mb-2">Dr. {{ record[12] }} {{ record[13] }}</p>
+                                {% if record[4] %}
+                                <p class="text-sm text-gray-700"><strong>Symptoms:</strong> {{ record[4] }}</p>
+                                {% endif %}
+                                {% if record[5] %}
+                                <p class="text-sm text-gray-700"><strong>Treatment:</strong> {{ record[5] }}</p>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-gray-500 text-center py-8">No medical records available</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+{% if vitals %}
+const ctx = document.getElementById('vitalsChart').getContext('2d');
+const vitalsData = {{ vitals|tojson }};
+
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: vitalsData.map(v => v[6].substring(11, 16)),
+        datasets: [{
+            label: 'Heart Rate',
+            data: vitalsData.map(v => v[0]),
+            borderColor: 'rgb(239, 68, 68)',
+            tension: 0.1
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false
+    }
+});
+{% endif %}
+</script>
+{% endblock %}
