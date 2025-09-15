@@ -39,7 +39,7 @@
     }
 }
 </style>
-<div class="max-w-7xl mx-auto px-4 py-6">
+<div class="max-w-7xl mx-auto px-4 py-6" data-patient-id="{{ patient[0] }}">
     <!-- Header -->
     <div class="mb-8">
         <h1 class="text-3xl font-bold text-gray-900">Welcome, {{ patient[18] }} {{ patient[19] }}</h1>
@@ -200,35 +200,146 @@
                 </div>
             </div>
 
-            <!-- Recent Medical Records -->
-            <div class="bg-white rounded-lg shadow">
-                <div class="px-6 py-4 border-b border-gray-200">
-                    <h2 class="text-lg font-semibold text-gray-900">Recent Medical Records</h2>
+            <!-- Recent Medical Reports -->
+            <div class="bg-white rounded-lg shadow-lg">
+                <div class="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <i class="fas fa-file-medical-alt text-blue-600 text-xl mr-3"></i>
+                            <h2 class="text-lg font-semibold text-gray-900">Recent Medical Reports</h2>
+                        </div>
+                        <span class="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded-full">
+                            {{ medical_records|length if medical_records else 0 }} Reports
+                        </span>
+                    </div>
                 </div>
                 <div class="p-6">
                     {% if medical_records %}
                         <div class="space-y-4">
                             {% for record in medical_records %}
-                            <div class="border rounded-lg p-4">
-                                <div class="flex justify-between items-start mb-2">
-                                    <h3 class="font-medium text-gray-900">{{ record[3] or 'General Consultation' }}</h3>
-                                    <span class="text-sm text-gray-500">{{ record[2]|string|truncate(16) }}</span>
+                            <div class="group relative bg-gradient-to-r from-gray-50 to-white border border-gray-200 rounded-xl p-5 hover:shadow-md transition-all duration-300 hover:border-blue-300">
+                                <!-- Priority Indicator -->
+                                <div class="absolute top-0 left-0 w-1 h-full rounded-l-xl 
+                                            {% if record[8] == 'red' %}bg-red-500
+                                            {% elif record[8] == 'yellow' %}bg-yellow-500
+                                            {% else %}bg-green-500{% endif %}"></div>
+                                
+                                <!-- Header -->
+                                <div class="flex justify-between items-start mb-3">
+                                    <div class="flex items-center">
+                                        <div class="w-10 h-10 rounded-full flex items-center justify-center mr-3
+                                                    {% if record[8] == 'red' %}bg-red-100
+                                                    {% elif record[8] == 'yellow' %}bg-yellow-100
+                                                    {% else %}bg-green-100{% endif %}">
+                                            <i class="fas fa-stethoscope 
+                                                     {% if record[8] == 'red' %}text-red-600
+                                                     {% elif record[8] == 'yellow' %}text-yellow-600
+                                                     {% else %}text-green-600{% endif %}"></i>
+                                        </div>
+                                        <div>
+                                            <h3 class="font-semibold text-gray-900 text-lg">{{ record[3] or 'General Consultation' }}</h3>
+                                            <p class="text-sm text-gray-600 flex items-center">
+                                                <i class="fas fa-user-md mr-1"></i>
+                                                Dr. {{ record[9] }} {{ record[10] }}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="text-sm font-medium text-gray-900 mb-1">
+                                            {{ record[2]|string|truncate(10) }}
+                                        </div>
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                                                    {% if record[8] == 'red' %}bg-red-100 text-red-800
+                                                    {% elif record[8] == 'yellow' %}bg-yellow-100 text-yellow-800
+                                                    {% else %}bg-green-100 text-green-800{% endif %}">
+                                            {% if record[8] == 'red' %}Critical
+                                            {% elif record[8] == 'yellow' %}Urgent
+                                            {% else %}Normal{% endif %}
+                                        </span>
+                                    </div>
                                 </div>
-                                <p class="text-sm text-gray-600 mb-2">Dr. {{ record[9] }} {{ record[10] }}</p>
-                                {% if record[4] %}
-                                <p class="text-sm text-gray-700"><strong>Symptoms:</strong> {{ record[4] }}</p>
-                                {% endif %}
-                                {% if record[5] %}
-                                <p class="text-sm text-gray-700"><strong>Treatment:</strong> {{ record[5] }}</p>
-                                {% endif %}
-                                {% if record[6] %}
-                                <p class="text-sm text-gray-700"><strong>Medications:</strong> {{ record[6] }}</p>
-                                {% endif %}
+                                
+                                <!-- Content Grid -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {% if record[4] %}
+                                    <div class="bg-blue-50 rounded-lg p-3">
+                                        <div class="flex items-center mb-2">
+                                            <i class="fas fa-thermometer-half text-blue-600 mr-2"></i>
+                                            <span class="font-medium text-blue-900 text-sm">Symptoms</span>
+                                        </div>
+                                        <p class="text-sm text-blue-800">{{ record[4] }}</p>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    {% if record[5] %}
+                                    <div class="bg-green-50 rounded-lg p-3">
+                                        <div class="flex items-center mb-2">
+                                            <i class="fas fa-procedures text-green-600 mr-2"></i>
+                                            <span class="font-medium text-green-900 text-sm">Treatment</span>
+                                        </div>
+                                        <p class="text-sm text-green-800">{{ record[5] }}</p>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    {% if record[6] %}
+                                    <div class="bg-purple-50 rounded-lg p-3 md:col-span-2">
+                                        <div class="flex items-center mb-2">
+                                            <i class="fas fa-pills text-purple-600 mr-2"></i>
+                                            <span class="font-medium text-purple-900 text-sm">Prescribed Medications</span>
+                                        </div>
+                                        <p class="text-sm text-purple-800">{{ record[6] }}</p>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    {% if record[7] %}
+                                    <div class="bg-orange-50 rounded-lg p-3 md:col-span-2">
+                                        <div class="flex items-center mb-2">
+                                            <i class="fas fa-notes-medical text-orange-600 mr-2"></i>
+                                            <span class="font-medium text-orange-900 text-sm">Additional Notes</span>
+                                        </div>
+                                        <p class="text-sm text-orange-800">{{ record[7] }}</p>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <!-- Action Buttons -->
+                                <div class="flex justify-end mt-4 space-x-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                    <button onclick="viewFullReport({{ record[0] }})" 
+                                            class="text-blue-600 hover:text-blue-800 text-sm font-medium flex items-center">
+                                        <i class="fas fa-eye mr-1"></i>
+                                        View Details
+                                    </button>
+                                    <button onclick="downloadReport({{ record[0] }})" 
+                                            class="text-green-600 hover:text-green-800 text-sm font-medium flex items-center">
+                                        <i class="fas fa-download mr-1"></i>
+                                        Download
+                                    </button>
+                                </div>
                             </div>
                             {% endfor %}
                         </div>
+                        
+                        <!-- View All Button -->
+                        <div class="mt-6 text-center">
+                            <button onclick="viewAllReports()" 
+                                    class="inline-flex items-center px-4 py-2 border border-blue-300 rounded-lg text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors duration-200">
+                                <i class="fas fa-list mr-2"></i>
+                                View All Medical Reports
+                            </button>
+                        </div>
                     {% else %}
-                        <p class="text-gray-500 text-center py-8">No medical records available</p>
+                        <div class="text-center py-12">
+                            <div class="w-16 h-16 mx-auto bg-gray-100 rounded-full flex items-center justify-center mb-4">
+                                <i class="fas fa-file-medical text-gray-400 text-2xl"></i>
+                            </div>
+                            <h3 class="text-lg font-medium text-gray-900 mb-2">No Medical Reports</h3>
+                            <p class="text-gray-500 mb-4">You don't have any medical reports yet.</p>
+                            <button onclick="analyzeReport()" 
+                                    class="inline-flex items-center px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors duration-200">
+                                <i class="fas fa-upload mr-2"></i>
+                                Upload & Analyze Report
+                            </button>
+                        </div>
                     {% endif %}
                 </div>
             </div>
@@ -537,6 +648,21 @@ function viewMedicalHistory() {
 
 function downloadRecords() {
     alert('Download functionality would be implemented here');
+}
+
+function viewFullReport(recordId) {
+    // Implementation for viewing full report details
+    alert(`Viewing full report details for record ID: ${recordId}`);
+}
+
+function downloadReport(recordId) {
+    // Implementation for downloading specific report
+    alert(`Downloading report ID: ${recordId}`);
+}
+
+function viewAllReports() {
+    // Implementation for viewing all medical reports
+    alert('Redirecting to all medical reports page...');
 }
 
 function analyzeReport() {

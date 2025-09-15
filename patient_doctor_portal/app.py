@@ -592,6 +592,45 @@ def get_quick_questions():
     questions = medical_chatbot.get_quick_questions()
     return jsonify({'questions': questions})
 
+@app.route('/api/recent_medical_reports/<int:patient_id>')
+def get_recent_medical_reports(patient_id):
+    if 'user_id' not in session or session.get('role') != 'patient':
+        return jsonify({'error': 'Unauthorized'}), 401
+    
+    conn = db_manager.get_connection()
+    
+    # Verify patient access
+    patient_record = conn.execute('SELECT id FROM patients WHERE user_id = ? AND id = ?', 
+                                (session['user_id'], patient_id)).fetchone()
+    if not patient_record:
+        return jsonify({'error': 'Access denied'}), 403
+    
+    # Get recent medical records
+    records_query = '''
+        SELECT mr.id, mr.diagnosis, mr.visit_date, mr.priority_level,
+               u.first_name, u.last_name
+        FROM medical_records mr
+        JOIN users u ON mr.doctor_id = u.id
+        WHERE mr.patient_id = ?
+        ORDER BY mr.visit_date DESC
+        LIMIT 10
+    '''
+    
+    records = conn.execute(records_query, (patient_id,)).fetchall()
+    conn.close()
+    
+    reports = []
+    for record in records:
+        reports.append({
+            'id': record[0],
+            'diagnosis': record[1],
+            'visit_date': record[2],
+            'priority': record[3],
+            'doctor_name': f"{record[4]} {record[5]}"
+        })
+    
+    return jsonify({'reports': reports})
+
 if __name__ == '__main__':
     print("Initializing Patient & Doctor Portal...")
     # Start MEDBOT server for report analysis

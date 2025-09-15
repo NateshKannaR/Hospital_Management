@@ -39,12 +39,42 @@
                         </a>
                     {% endif %}
                     
-                    <div class="flex items-center space-x-2 border-l border-indigo-600 pl-4">
-                        <i class="fas fa-user"></i>
-                        <span class="text-sm">{{ user_name }} ({{ user_role|title }})</span>
-                        <a href="{{ url_for('logout') }}" class="text-red-300 hover:text-red-100">
-                            <i class="fas fa-sign-out-alt"></i>
-                        </a>
+                    <div class="flex items-center space-x-4">
+                        {% if session.role == 'patient' %}
+                        <!-- Notification Button -->
+                        <div class="relative">
+                            <button id="notification-btn" onclick="toggleNotifications()" 
+                                    class="relative p-2 text-indigo-200 hover:text-white transition-colors duration-200">
+                                <i class="fas fa-bell text-lg"></i>
+                                <span id="notification-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center hidden">
+                                    0
+                                </span>
+                            </button>
+                            
+                            <!-- Notification Dropdown -->
+                            <div id="notification-dropdown" class="hidden absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-xl border border-gray-200 z-50">
+                                <div class="p-4 border-b border-gray-200">
+                                    <h3 class="text-lg font-semibold text-gray-900">Recent Medical Reports</h3>
+                                </div>
+                                <div id="notification-content" class="max-h-96 overflow-y-auto">
+                                    <!-- Content will be loaded here -->
+                                </div>
+                                <div class="p-3 border-t border-gray-200 text-center">
+                                    <a href="#" onclick="viewAllReports()" class="text-indigo-600 hover:text-indigo-800 text-sm font-medium">
+                                        View All Reports
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="flex items-center space-x-2 border-l border-indigo-600 pl-4">
+                            <i class="fas fa-user"></i>
+                            <span class="text-sm">{{ user_name }} ({{ user_role|title }})</span>
+                            <a href="{{ url_for('logout') }}" class="text-red-300 hover:text-red-100">
+                                <i class="fas fa-sign-out-alt"></i>
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -104,6 +134,122 @@
                 }
             }, interval);
         }
+
+        // Notification functionality
+        let notificationOpen = false;
+
+        function toggleNotifications() {
+            const dropdown = document.getElementById('notification-dropdown');
+            if (notificationOpen) {
+                dropdown.classList.add('hidden');
+                notificationOpen = false;
+            } else {
+                loadNotifications();
+                dropdown.classList.remove('hidden');
+                notificationOpen = true;
+            }
+        }
+
+        function loadNotifications() {
+            const content = document.getElementById('notification-content');
+            content.innerHTML = '<div class="p-4 text-center"><i class="fas fa-spinner fa-spin text-gray-400"></i> Loading...</div>';
+            
+            const patientId = getPatientId();
+            if (!patientId) {
+                content.innerHTML = '<div class="p-4 text-center text-gray-500">Unable to load reports</div>';
+                return;
+            }
+            
+            fetch(`/api/recent_medical_reports/${patientId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        content.innerHTML = '<div class="p-4 text-center text-gray-500">Error loading reports</div>';
+                        return;
+                    }
+                    
+                    if (data.reports && data.reports.length > 0) {
+                        updateNotificationBadge(data.reports.length);
+                        renderNotifications(data.reports);
+                    } else {
+                        content.innerHTML = '<div class="p-4 text-center text-gray-500">No recent reports</div>';
+                        hideNotificationBadge();
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading notifications:', error);
+                    content.innerHTML = '<div class="p-4 text-center text-gray-500">Error loading reports</div>';
+                });
+        }
+
+        function renderNotifications(reports) {
+            const content = document.getElementById('notification-content');
+            let html = '';
+            
+            reports.slice(0, 5).forEach(report => {
+                const priorityColor = report.priority === 'red' ? 'red' : report.priority === 'yellow' ? 'yellow' : 'green';
+                const priorityText = report.priority === 'red' ? 'Critical' : report.priority === 'yellow' ? 'Urgent' : 'Normal';
+                
+                html += `<div class="p-3 border-b border-gray-100 hover:bg-gray-50 cursor-pointer" onclick="viewReportDetails(${report.id})">
+                    <div class="flex items-start space-x-3">
+                        <div class="w-2 h-2 rounded-full mt-2 bg-${priorityColor}-500"></div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-medium text-gray-900 truncate">${report.diagnosis || 'General Consultation'}</p>
+                            <p class="text-xs text-gray-500">Dr. ${report.doctor_name}</p>
+                            <p class="text-xs text-gray-400">${formatDate(report.visit_date)}</p>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-${priorityColor}-100 text-${priorityColor}-800 mt-1">
+                                ${priorityText}
+                            </span>
+                        </div>
+                    </div>
+                </div>`;
+            });
+            
+            content.innerHTML = html;
+        }
+
+        function updateNotificationBadge(count) {
+            const badge = document.getElementById('notification-badge');
+            if (count > 0) {
+                badge.textContent = count > 9 ? '9+' : count;
+                badge.classList.remove('hidden');
+            }
+        }
+
+        function hideNotificationBadge() {
+            const badge = document.getElementById('notification-badge');
+            badge.classList.add('hidden');
+        }
+
+        function getPatientId() {
+            const patientElement = document.querySelector('[data-patient-id]');
+            return patientElement ? patientElement.dataset.patientId : null;
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        }
+
+        function viewReportDetails(reportId) {
+            toggleNotifications();
+            alert(`Viewing report details for ID: ${reportId}`);
+        }
+
+        document.addEventListener('click', function(event) {
+            const notificationBtn = document.getElementById('notification-btn');
+            const dropdown = document.getElementById('notification-dropdown');
+            
+            if (notificationOpen && !notificationBtn.contains(event.target) && !dropdown.contains(event.target)) {
+                toggleNotifications();
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            if (document.getElementById('notification-btn')) {
+                setTimeout(loadNotifications, 1000);
+            }
+        });
     </script>
 </body>
 </html>
